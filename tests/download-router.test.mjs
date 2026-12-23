@@ -5,6 +5,7 @@ import {
   DOWNLOAD_TARGETS,
   findReleaseAsset,
   getDownloadTarget,
+  releaseApiUrl,
 } from "../assets/download-router.mjs";
 
 const release = {
@@ -62,6 +63,15 @@ describe("download router", () => {
     const asset = findReleaseAsset(release, "macosIntel");
 
     assert.equal(asset.name, "Wardian_0.4.0_x64.dmg");
+  });
+
+  it("uses the last macOS release for Mac downloads and the latest for others", () => {
+    for (const id of ["macosApple", "macosIntel"]) {
+      assert.match(releaseApiUrl(id), /\/releases\/tags\/v0\.6\.1$/);
+    }
+    for (const id of ["windows", "linuxDeb", "linuxAppImage"]) {
+      assert.match(releaseApiUrl(id), /\/releases\/latest$/);
+    }
   });
 
   it("returns metadata for a known target and rejects unknown targets", () => {

@@ -1,5 +1,6 @@
-export const LATEST_RELEASE_API =
-  "https://api.github.com/repos/wardian-app/Wardian/releases/latest";
+const RELEASES_API = "https://api.github.com/repos/wardian-app/Wardian/releases";
+// The last release with macOS builds. Remove once macOS releases resume.
+const MACOS_RELEASE_TAG = "v0.6.1";
 export const RELEASES_URL = "https://github.com/wardian-app/Wardian/releases/latest";
 
 export const DOWNLOAD_TARGETS = {
@@ -10,10 +11,12 @@ export const DOWNLOAD_TARGETS = {
   macosApple: {
     label: "macOS Apple Silicon",
     assetPattern: /^Wardian_[^/]+_aarch64\.dmg$/i,
+    releaseTag: MACOS_RELEASE_TAG,
   },
   macosIntel: {
     label: "macOS Intel",
     assetPattern: /^Wardian_[^/]+_x64\.dmg$/i,
+    releaseTag: MACOS_RELEASE_TAG,
   },
   linuxDeb: {
     label: "Linux Debian/Ubuntu x64",
@@ -35,20 +38,25 @@ export function getDownloadTarget(targetId) {
   return target;
 }
 
+export function releaseApiUrl(targetId) {
+  const { releaseTag } = getDownloadTarget(targetId);
+  return releaseTag ? `${RELEASES_API}/tags/${releaseTag}` : `${RELEASES_API}/latest`;
+}
+
 export function findReleaseAsset(release, targetId) {
   const target = getDownloadTarget(targetId);
   const assets = Array.isArray(release?.assets) ? release.assets : [];
   const asset = assets.find((candidate) => target.assetPattern.test(candidate.name));
 
   if (!asset?.browser_download_url) {
-    throw new Error(`No ${target.label} asset found in the latest Wardian release.`);
+    throw new Error(`No ${target.label} asset found in the Wardian release.`);
   }
 
   return asset;
 }
 
-async function fetchLatestRelease() {
-  const response = await fetch(LATEST_RELEASE_API, {
+async function fetchRelease(targetId) {
+  const response = await fetch(releaseApiUrl(targetId), {
     headers: { Accept: "application/vnd.github+json" },
   });
 
@@ -80,7 +88,7 @@ async function routeDownload() {
   setStatus(`Finding the latest ${target.label} download...`);
 
   try {
-    const release = await fetchLatestRelease();
+    const release = await fetchRelease(targetId);
     const asset = findReleaseAsset(release, targetId);
     setStatus(`Starting ${asset.name}...`);
     window.location.replace(asset.browser_download_url);
